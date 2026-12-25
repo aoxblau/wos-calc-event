@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>季節領主ポイント計算</title>
+<meta name="claude:search" content="ホワイトアウト・サバイバルの季節イベント「○○領主」用のポイント計算ツール。第1〜第7フェーズごとに使うアイテムと個数を入れると、獲得ポイント、段階報酬の到達状況、総合目標4000万までの残りと必要個数が出る。青い雪景色の見出しと7つのフェーズ切り替えボタンが付いた計算機。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1a2e);--ink:light-dark(#0d2440,#eaf3fd);--soft:light-dark(#456180,#a9c3de);--line:light-dark(#c5d8ee,#28466a);--tint:light-dark(#dbe9f9,#12294a);--main:#1c62a8;--link:light-dark(#1c62a8,#8cc4ff);--gold:#ffc93c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+.in{max-width:1080px;margin:auto;padding-inline:16px}
+h1,h2,h3,p{margin:0}h2{font-size:24px;line-height:1.25;font-weight:900}h3{font-size:16px;font-weight:700}
+small,.note{font-size:14px;color:var(--soft)}
+b,output,.num{font-variant-numeric:tabular-nums}
+input,select,button{font:inherit;color:inherit;min-height:44px;border-radius:8px}
+input,select{width:100%;border:1px solid var(--soft);background:var(--bg);padding:6px 10px}
+input.num{text-align:right}input[aria-invalid=true]{border:2px solid #e0263f}
+button{border:1px solid var(--soft);background:none;padding:6px 14px;cursor:pointer;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--main);color:#fff;position:relative;padding-top:24px}
+header h1{font-size:clamp(24px,5vw,34px);line-height:1.15;font-weight:900}
+.sum{display:flex;flex-wrap:wrap;gap:4px 32px;align-items:end;margin-top:14px}
+.sum output{display:block;font-weight:900;line-height:1.1}
+#total{font-size:clamp(40px,10vw,72px)}#left{font-size:clamp(22px,5vw,32px);color:var(--gold)}
+.sum span{font-size:14px}
+.bar{display:flex;height:22px;border-radius:11px;background:#0c3765;overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;border-right:2px solid var(--main);background:var(--gold)}.bar i:nth-child(even){background:#fff}
+.goal{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;font-size:14px}
+.goal label{display:flex;align-items:center;gap:8px}.goal input{width:150px;background:#fff;color:#0d2440;border:0;color-scheme:light}
+header svg{display:block;width:100%;height:96px;margin-top:4px}
+.s1{fill:#8dbdec}.s2{fill:var(--bg)}.t{fill:#0c3765}
+</style>
+<header><div class="in">
+<h1>季節領主ポイント計算</h1>
+<div class="sum"><div><span>7フェーズの合計</span><output id="total">0</output></div><div><span id="leftl">目標まであと</span><output id="left">40,000,000</output></div></div>
+<div class="bar" id="bar" role="img" aria-label="目標に対する進み具合"></div>
+<div class="goal"><label>目標ポイント<input id="goal" class="num"></label><label>第1フェーズの日付<input id="start" type="date"></label></div>
+</div>
+<svg viewBox="0 0 1200 96" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="s1" d="M0 60Q200 10 420 50T860 38T1200 56V96H0Z"/><g class="t" id="trees"></g><path class="s2" d="M0 82Q260 48 560 78T1200 70V97H0Z"/></svg>
+</header>
+<style>
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding-block:8px}
+nav .in{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+nav button{padding:6px 2px;line-height:1.3;border-color:var(--line);font-size:14px}
+nav button small{display:block;font-weight:400;font-size:13px;color:inherit}
+nav button[aria-pressed=true]{background:var(--main);color:#fff;border-color:var(--main)}
+nav button.now{box-shadow:0 0 0 2px var(--gold)}
+@media(max-width:640px){nav .nm{display:none}nav .in{gap:4px;padding-inline:8px}nav button small{font-size:13px;letter-spacing:-.03em}}
+main{padding-block:24px 40px}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 24px}
+.ph output{font-size:34px;font-weight:900;line-height:1.1}
+.ms{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:14px 0 6px;font-size:13px;text-align:center}
+.ms span{border-top:6px solid var(--line);padding-top:4px}.ms .ok{border-color:var(--main);font-weight:700}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 130px 120px;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.row output{text-align:right;font-weight:700}.row .pr{text-align:right;font-size:14px;color:var(--soft)}
+.row .pair{display:flex;gap:6px;align-items:center}
+.row label small{display:block}
+.grp{margin-top:22px}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr) 112px}.row .pr{text-align:left;grid-row:2;grid-column:1}.row>:nth-child(1){grid-column:1;grid-row:1}.row>input:nth-last-child(2),.row>.q{grid-column:2;grid-row:1}.row output{grid-column:2;grid-row:2}}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.x{min-width:44px;padding:0}
+#edit{width:20px;min-height:20px;accent-color:var(--main)}
+</style>
+<nav aria-label="フェーズ"><div class="in" id="tabs"></div></nav>
+<main class="in"><section id="phase"></section>
+<div class="btns"><button id="addc">項目を追加</button><button id="clr">このフェーズを消去</button><button id="all">すべて消去</button><button id="undo" hidden>元に戻す</button><button id="copy">結果をコピー</button><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="edit">配点を編集</label></div>
+<p id="msg" class="note" role="status" style="min-height:1.6em"></p>
+</main>
+<style>
+.fill{background:var(--tint);padding-block:28px}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 20px;margin-top:14px}
+.fg b{display:block;font-size:26px;font-weight:900;line-height:1.2;color:var(--link)}.fg small{display:block}
+footer{padding-block:24px 40px}footer li{margin-block:4px}footer ul{padding-left:1.2em;margin:8px 0}a{color:var(--link)}
+</style>
+<section class="fill"><div class="in"><h2 id="fh">残りを1種類だけで埋めるなら</h2><div class="fg" id="need"></div></div></section>
+<footer class="in note"><h3>配点について</h3><ul>
+<li>配点は2026年クリスマス開催時のゲーム画面に合わせています。別の開催回で変わったときは「配点を編集」で直してください。</li>
+<li>兵士は訓練完了時、採集は部隊の帰還時、総力は建造・研究の完了時に加算されます。</li>
+<li>ダイヤで時間短縮した分は、加速のポイントには入りません。</li>
+<li>入力はこのブラウザだけに保存されます。</li></ul>
+段階報酬の目標値の参考：<a href="https://wosunraveled.com/ja/events/christmas">WoS Unraveled</a></footer>
+<script>
+{
+const $=i=>document.getElementById(i),fmt=n=>Math.round(n).toLocaleString('ja-JP'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// id:[名前, 配点, 単位数, 補足]
+const I={
+gold:['エピック募集（金の鍵）',11000],silver:['上級募集（銀の鍵）',3300],
+leg:['レジェンド英雄の欠片',6000,1,'英雄進化に使用'],epi:['エピック英雄の欠片',2200,1,'英雄進化に使用'],rare:['レア英雄の欠片',500,1,'英雄進化に使用'],
+pow:['総力の上昇',1,1,'建造・研究・訓練・昇格で上がった総力'],
+rally:['氷原の巨獣を集結で討伐',30000,1,'回数'],beast:['Lv.1〜30の野獣を討伐',9900,1,'体数'],
+s1:['1分加速',60],s5:['5分加速',300],s60:['1時間加速',3600],s180:['3時間加速',10800],s480:['8時間加速',28800],sd:['加速 1日分',86400,1,'合計時間で入れるとき。例：2.5'],
+stone:['精錬エナジー源石',25000],part:['英雄専用装備パーツ',50000],dia:['ダイヤ',10],
+meat:['生肉',10,1000,'例：25M'],wood:['木材',10,1000,'例：25M'],coal:['石炭',10,200,'例：5M'],iron:['鉄鉱',10,50,'例：1.2M'],
+alloy:['強靭な合金',900,50],polish:['研磨材',1800],plan:['設計図面',9000],amber:['月光琥珀',90000]};
+[5,7,10,16,23,36,50,68,90,118,140,170].forEach((p,i)=>I['t'+(i+1)]=[`Lv.${i+1}兵士`,p]);
+const HR=['募集',['gold','silver']],HS=['英雄の欠片',['leg','epi','rare']],SP=['加速（建造・研究・訓練・専門家スキル）',['s1','s5','s60','s180','s480','sd']],PW=['総力',['pow']];
+const M=[19000,58000,170000,339000,595000],A=[26000,55000,98000,169000,274000];
+const P=[['実力向上',A,[HR,HS,PW]],['野獣討伐',[72000,163500,291000,433500,586500],[['討伐',['rally','beast']]]],['英雄成長',M,[HR,HS,SP]],
+['兵士訓練',A,[['新規訓練',[12,11,10,9,8,7,6,5,4,3,2,1].map(n=>'t'+n)]]],['英雄装備',M,[['消費するアイテム',['stone','part','dia']]]],
+['資源採集',[60000,154000,244000,292000,356000],[['採集量',['meat','wood','coal','iron']],PW]],['領主装備',M,[['領主装備の素材',['amber','plan','polish','alloy']],SP]]];
+const blank=()=>({q:{},price:{},earned:{},promo:[{f:9,t:10,n:''}],custom:{},goal:'40,000,000',start:'2026-12-22',cur:0});
+let S=blank(),undo=null;
+const KEY='wos-seasonal-chief-v1';
+const parse=v=>{const s=String(v??'').normalize('NFKC').replace(/[,\s]/g,'').toLowerCase();if(!s)return 0;const m=s.match(/^(\d+\.?\d*|\.\d+)(k|m|b|千|万|億)?$/);return m?m[1]*({k:1e3,千:1e3,万:1e4,m:1e6,億:1e8,b:1e9}[m[2]]||1):NaN};
+const val=v=>parse(v)||0,price=id=>{const v=S.price[id];return v===undefined||v===''||isNaN(parse(v))?I[id][1]:parse(v)};
+const pts=(id,v)=>{const n=val(v),per=I[id][2]||1;return per>1?Math.floor(n/per+1e-9)*price(id):Math.round(n*price(id))};
+const groups=p=>P[p][2];
+const promo=r=>Math.max(0,price('t'+r.t)-price('t'+r.f))*val(r.n);
+const cus=r=>Math.round(val(r.p)*val(r.n));
+const sub=p=>val(S.earned[p])+groups(p).flatMap(g=>g[1]).reduce((a,id)=>a+pts(id,S.q[p+'.'+id]),0)+(p===3?S.promo.reduce((a,r)=>a+promo(r),0):0)+(S.custom[p]||[]).reduce((a,r)=>a+cus(r),0);
+const base=()=>{const m=S.start.match(/^(\d+)-(\d+)-(\d+)$/);return m?Date.UTC(m[1],m[2]-1,m[3]):NaN};// 日本時間9:00 = UTC 0:00 切り替え
+const today=()=>Math.floor((Date.now()-base())/864e5);
+const day=p=>{const d=new Date(base()+p*864e5);return isNaN(d)?'':`${d.getUTCMonth()+1}/${d.getUTCDate()}`};
+const short=n=>n>=1e6?(Math.floor(n/1e4)/100)+'M':n>=1e3?Math.floor(n/1e3)+'K':fmt(n);
+const inp=(id,path,v,extra='')=>`<input id="${id}" class="num" data-k="${path}" value="${esc(v??'')}" placeholder="0" autocomplete="off" ${extra}>`;
+function tabs(){const t=today();$('tabs').innerHTML=P.map((x,p)=>`<button data-p="${p}" id="tab${p}" aria-pressed="${p===S.cur}" class="${p===t?'now':''}" aria-label="第${p+1}フェーズ ${x[0]}${p===t?'（本日）':''}">${p+1}<span class="nm"> ${x[0]}</span><small id="ts${p}"></small></button>`).join('')}
+function view(){const p=S.cur,t=today(),ed=$('edit').checked;
+let h=`<div class="ph"><div><h2>第${p+1}フェーズ：${P[p][0]}</h2><small>${day(p)?day(p)+' 9:00から24時間（日本時間）':''}${p===t?'・開催中':''}</small></div><output id="psub"></output></div><div class="ms" id="ms"></div><small>段階報酬の目標</small>`;
+for(const g of groups(p)){h+=`<div class="grp"><h3>${g[0]}</h3>`;
+for(const id of g[1]){const [n,,per,note]=I[id];h+=`<div class="row"><label for="q-${id}">${n}${note?`<small>${note}</small>`:''}</label>${ed?`<input class="num pr" id="pr-${id}" data-k="price.${id}" value="${price(id)}" aria-label="${n}の配点" inputmode="decimal">`:`<span class="pr">${per>1?fmt(per)+'個で':''}${fmt(price(id))} pt</span>`}${inp('q-'+id,'q.'+p+'.'+id,S.q[p+'.'+id],per>1||id==='pow'||id==='dia'?'':'inputmode="decimal"')}<output id="o-${id}"></output></div>`}h+='</div>'}
+if(p===3){h+=`<div class="grp"><h3>昇格</h3><small>昇格前後の配点の差が加算されます。</small>`;S.promo.forEach((r,i)=>{const o=k=>`<select id="${k}${i}" data-k="promo.${i}.${k}" aria-label="昇格${k==='f'?'前':'後'}のレベル">${[...Array(12)].map((_,j)=>`<option value="${j+1}" ${+r[k]===j+1?'selected':''}>Lv.${j+1}</option>`).join('')}</select>`;
+h+=`<div class="row"><div class="pair">${o('f')}→${o('t')}</div><span class="pr" id="pp${i}"></span>${inp('pn'+i,`promo.${i}.n`,r.n,'aria-label="昇格する人数"')}<output id="po${i}"></output></div>`});h+='<div class="btns" style="margin-top:10px"><button id="addp">昇格の行を追加</button></div></div>'}
+const c=S.custom[p]||[];if(c.length)h+=`<div class="grp"><h3>追加した項目</h3>`+c.map((r,i)=>`<div class="row"><div class="pair"><button class="x" data-del="${i}" aria-label="この項目を削除">×</button><input id="cn${i}" data-k="custom.${p}.${i}.name" value="${esc(r.name)}" placeholder="項目名" aria-label="項目名"></div><input class="num pr" id="cp${i}" data-k="custom.${p}.${i}.p" value="${esc(r.p)}" placeholder="1個の配点" aria-label="1個の配点">${inp('cq'+i,`custom.${p}.${i}.n`,r.n,'aria-label="個数"')}<output id="co${i}"></output></div>`).join('')+'</div>';
+h+=`<div class="grp"><h3>獲得済み</h3><div class="row"><label for="earned">ゲーム内で獲得済みのポイント<small>任意。上に入れた個数とは別に足します。終わったフェーズはここだけでも計算できます。</small></label><span class="pr"></span>${inp('earned','earned.'+p,S.earned[p])}<output id="eo"></output></div></div>`;
+$('phase').innerHTML=h;calc()}
+function calc(){const p=S.cur,subs=P.map((_,i)=>sub(i)),tot=subs.reduce((a,b)=>a+b,0),goal=val(S.goal),rest=Math.max(0,goal-tot);
+$('total').textContent=fmt(tot);$('left').textContent=rest?fmt(rest):'達成 +'+fmt(tot-goal);$('leftl').textContent=rest?'目標まであと':'目標ポイント';
+const w=Math.max(goal,tot,1);$('bar').innerHTML=subs.map(s=>`<i style="width:${s/w*100}%;${s?'':'display:none'}"></i>`).join('');
+$('bar').setAttribute('aria-label',`目標の${goal?Math.floor(tot/goal*100):0}%`);
+subs.forEach((s,i)=>$('ts'+i).textContent=short(s));$('psub').textContent=fmt(subs[p])+' pt';
+$('ms').innerHTML=P[p][1].map(m=>`<span class="${subs[p]>=m?'ok':''}">${subs[p]>=m?'達成 ':''}${m>=1e4?(m/1e4)+'万':fmt(m)}</span>`).join('');
+const set=(id,v)=>{if($(id))$(id).textContent=fmt(v)};
+groups(p).flatMap(g=>g[1]).forEach(id=>set('o-'+id,pts(id,S.q[p+'.'+id])));set('eo',val(S.earned[p]));
+if(p===3)S.promo.forEach((r,i)=>{set('po'+i,promo(r));$('pp'+i).textContent=fmt(Math.max(0,price('t'+r.t)-price('t'+r.f)))+' pt'});
+(S.custom[p]||[]).forEach((r,i)=>set('co'+i,cus(r)));
+document.querySelectorAll('input.num').forEach(e=>e.setAttribute('aria-invalid',isNaN(parse(e.value))));
+const t=today(),live=t>=0&&t<7,list=[['gold','回',[0,2]],['leg','個',[0,2]],['rally','回',[1]],['sd','日分',[2,6]],['t10','人',[3]],['stone','個',[4]],['part','個',[4]],['dia','個',[4]],['plan','個',[6]],['amber','個',[6]]].map(x=>[x[0],x[1],live?x[2].filter(i=>i>=t):x[2]]).filter(x=>x[2].length&&price(x[0])>0);
+$('fh').textContent=rest?'残りを1種類だけで埋めるなら':'目標ポイントに届いています';
+$('need').innerHTML=rest?list.map(([id,u,ph])=>`<div>${I[id][0].replace(' 1日分','')}${id==='t10'?'の訓練':''}<b>${id==='sd'?(Math.ceil(rest/price(id)*10)/10).toLocaleString('ja-JP'):fmt(Math.ceil(rest/price(id)))}${u}</b><small>第${ph.map(i=>i+1).join('・')}フェーズ</small></div>`).join(''):'';
+try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+function put(k,v){const a=k.split('.');if(a[0]==='q')S.q[a[1]+'.'+a[2]]=v;else if(a[0]==='promo')S.promo[a[1]][a[2]]=v;else if(a[0]==='custom')S.custom[a[1]][a[2]][a[3]]=v;else S[a[0]][a[1]]=v}
+function draw(){$('goal').value=S.goal;$('start').value=S.start;tabs();view()}
+const wipe=(f,m)=>{undo=JSON.stringify(S);f();$('undo').hidden=false;$('msg').textContent=m;draw()};
+const upd=e=>{const k=e.target.dataset.k;if(k){put(k,e.target.value);calc()}};
+$('phase').addEventListener('input',upd);
+$('phase').addEventListener('click',e=>{if(e.target.id==='addp'){S.promo.push({f:9,t:10,n:''});view()}const d=e.target.dataset.del;if(d!==undefined)wipe(()=>S.custom[S.cur].splice(d,1),'項目を削除しました。')});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.cur=+b.dataset.p;tabs();view();$('tab'+S.cur).focus({preventScroll:true})}});
+$('goal').addEventListener('input',e=>{S.goal=e.target.value;calc()});
+$('start').addEventListener('change',e=>{if(e.target.value){S.start=e.target.value;tabs();view()}});
+$('edit').addEventListener('change',view);
+$('addc').addEventListener('click',()=>{(S.custom[S.cur]??=[]).push({name:'',p:'',n:''});view();$('cn'+(S.custom[S.cur].length-1)).focus()});
+$('clr').addEventListener('click',()=>wipe(()=>{const p=S.cur;for(const k in S.q)if(k.startsWith(p+'.'))delete S.q[k];delete S.earned[p];delete S.custom[p];if(p===3)S.promo=blank().promo},`第${S.cur+1}フェーズを消去しました。`));
+$('all').addEventListener('click',()=>wipe(()=>{const o=S;S=blank();S.cur=o.cur;S.goal=o.goal;S.start=o.start;S.price=o.price},'すべてのフェーズを消去しました。'));
+$('undo').addEventListener('click',()=>{S=JSON.parse(undo);$('undo').hidden=true;$('msg').textContent='元に戻しました。';draw()});
+$('copy').addEventListener('click',async()=>{const s=P.map((_,i)=>sub(i)),t=s.reduce((a,b)=>a+b,0);const x=P.map((q,i)=>`第${i+1} ${q[0]}：${fmt(s[i])}`).join('\n')+`\n合計：${fmt(t)}\n目標まで：${fmt(Math.max(0,val(S.goal)-t))}`;try{await navigator.clipboard.writeText(x);$('msg').textContent='コピーしました。'}catch{$('msg').textContent='この環境ではコピーできませんでした。'}});
+$('trees').innerHTML=[40,95,150,330,372,610,655,705,930,985,1100,1150].map((x,i)=>{const s=.8+(i*7%5)/8,y=74;return `<path transform="translate(${x} ${y}) scale(${s})" d="M0-58L13-36H7L18-16H9L22 6H-22L-9-16H-18L-7-36H-13Z"/>`}).join('');
+const go=d=>{let s=d&&d.q?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(s&&s.q){S={...blank(),...s};if(S.p7){delete S.p7;delete S.price.alloy}}const t=today();if(!(d&&d.q)&&t>=0&&t<7)S.cur=t;draw()};
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data);
+}
+</script></body></html>
